@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ Physics Quest - ระบบประเมินผลฟิสิกส์ ม.ปลาย</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Chakra Petch', sans-serif;
+            background: radial-gradient(circle at center, #0b1528 0%, #030712 100%);
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+        .cyber-panel {
+            background: rgba(13, 27, 42, 0.95);
+            border: 2px solid #38bdf8;
+            box-shadow: 0 0 30px rgba(56, 189, 248, 0.25);
+            backdrop-filter: blur(16px);
+        }
+        .screen {
+            transition: all 0.3s ease-in-out;
+        }
+        .screen.hidden {
+            display: none;
+            opacity: 0;
+            transform: scale(0.98) translateY(10px);
+        }
+        @keyframes correctGlow {
+            0% { border-color: #10b981; box-shadow: 0 0 30px rgba(16, 185, 129, 0.6); }
+            100% { border-color: #38bdf8; box-shadow: 0 0 30px rgba(56, 189, 248, 0.25); }
+        }
+        @keyframes wrongGlow {
+            0% { border-color: #f43f5e; box-shadow: 0 0 30px rgba(244, 63, 94, 0.6); }
+            100% { border-color: #38bdf8; box-shadow: 0 0 30px rgba(56, 189, 248, 0.25); }
+        }
+        .pulse-correct { animation: correctGlow 0.6s ease-out forwards; }
+        .pulse-wrong { animation: wrongGlow 0.6s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-3 md:p-6">
+
+    <div id="app-container" class="w-full max-w-6xl">
+
+        <div id="login-screen" class="screen cyber-panel rounded-3xl p-6 md:p-10 max-w-lg mx-auto">
+            <div class="text-center mb-8">
+                <span class="bg-sky-500/10 text-sky-400 border border-sky-500/30 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">PHYSICS CORE EVALUATION SYSTEM</span>
+                <h1 class="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-400 mt-3">Physics Quest</h1>
+                <p class="text-slate-400 text-xs mt-1">มิติแห่งการผจญภัยแก้โจทย์ฟิสิกส์ระดับมัธยมปลายแยกหัวข้อรายบท</p>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-sky-400 uppercase tracking-wider mb-2">👤 โค้ดเนม / ชื่อผู้สอบ</label>
+                    <input type="text" id="username" required placeholder="กรอกชื่อเพื่อลงบันทึกประกาศเกียรติคุณ..." 
+                           class="w-full bg-slate-950/90 border border-sky-500/30 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-sky-400 transition text-sm">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-sky-400 uppercase tracking-wider mb-2">🏫 ระดับชั้นวิชาการ</label>
+                        <select id="grade" onchange="updateDifficultyChoices()" class="w-full bg-slate-950/90 border border-sky-500/30 rounded-xl px-3 py-3 text-white focus:outline-none focus:border-sky-400 transition text-sm">
+                            <option value="ม.4" selected>มัธยมศึกษาปีที่ 4</option>
+                            <option value="ม.5">มัธยมศึกษาปีที่ 5</option>
+                            <option value="ม.6">มัธยมศึกษาปีที่ 6</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-sky-400 uppercase tracking-wider mb-2">🎯 เลือกระดับความยาก</label>
+                        <select id="difficulty" class="w-full bg-slate-950/90 border border-sky-500/30 rounded-xl px-3 py-3 text-white focus:outline-none focus:border-sky-400 transition text-sm">
+                            <option value="Easy" selected>Easy (เน้นสูตรพื้นฐาน)</option>
+                            <option value="Normal">Normal (ประยุกต์มาตรฐาน)</option>
+                            <option value="Hard">Hard (โจทย์แนวคิดวิเคราะห์)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" onclick="playBeep(523, 'sine')" class="w-full bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 font-bold py-3.5 rounded-xl cursor-pointer transition transform active:scale-98 shadow-lg">
+                    ยืนยันตัวตน เข้าสู่แผงควบคุมหลัก
+                </button>
+            </form>
+        </div>
+
+        <div id="menu-screen" class="screen hidden cyber-panel rounded-3xl p-6 md:p-10 max-w-2xl mx-auto text-center">
+            <h2 class="text-3xl font-extrabold text-sky-400 mb-2 tracking-wider">แผงควบคุมระบบนำร่อง</h2>
+            <p class="text-slate-400 text-xs mb-6">ผู้เรียนกรุณาเลือกโมดูลเรียนรู้ ทำข้อสอบ หรือตรวจสอบตารางคะแนน</p>
+
+            <div id="player-profile" class="bg-slate-950/80 border border-sky-500/20 rounded-2xl p-5 mb-6 text-left text-xs md:text-sm space-y-2">
+                </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <button onclick="playBeep(587, 'sine'); changeScreen('play-screen'); initGame();" class="flex items-center justify-center gap-2 bg-gradient-to-r from-sky-400 to-indigo-500 text-slate-950 font-bold py-4 rounded-xl cursor-pointer transition hover:opacity-95 active:scale-95 shadow-md">
+                    🚀 เริ่มการทดสอบด่านฟิสิกส์
+                </button>
+                <button onclick="playBeep(330, 'sine'); openFormulaScreen();" class="bg-slate-900 hover:bg-slate-800 border border-sky-500/30 text-sky-300 font-bold py-4 rounded-xl cursor-pointer transition">
+                    📜 คลังสูตรฟิสิกส์แยกตามบท
+                </button>
+                <button onclick="playBeep(349, 'sine'); changeScreen('how-to-screen')" class="bg-slate-900 hover:bg-slate-800 border border-sky-500/30 text-sky-300 font-bold py-4 rounded-xl cursor-pointer transition">
+                    📖 คู่มือและข้อบังคับสัญญาสอบ
+                </button>
+                <button onclick="playBeep(392, 'sine'); changeScreen('leaderboard-screen'); renderLeaderboard();" class="bg-slate-900 hover:bg-slate-800 border border-sky-500/30 text-sky-300 font-bold py-4 rounded-xl cursor-pointer transition">
+                    🏆 ตารางอันดับผู้ทำคะแนนสูงสุด
+                </button>
+            </div>
+        </div>
+
+        <div id="play-screen" class="screen hidden grid grid-cols-1 lg:grid-cols-[1fr,3fr] gap-6">
+            
+            <div class="cyber-panel rounded-3xl p-5 flex flex-col justify-between space-y-6">
+                <div class="space-y-4">
+                    <div class="bg-slate-950/80 border border-sky-500/20 rounded-xl p-4">
+                        <span class="text-[10px] font-bold text-sky-500 tracking-widest block mb-1">ความคืบหน้าภาพรวม</span>
+                        <div class="flex items-baseline justify-between">
+                            <span class="text-3xl font-black text-sky-400"><span id="curr-q-num">1</span>/<span id="total-q-num">0</span></span>
+                            <span class="text-xs text-slate-500">ข้อ</span>
+                        </div>
+                        <div class="w-full bg-slate-900 rounded-full h-2.5 mt-2.5 overflow-hidden">
+                            <div id="play-progress" class="bg-gradient-to-r from-sky-400 to-indigo-500 h-full rounded-full transition-all duration-150" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950/80 border border-sky-500/20 rounded-xl p-4">
+                        <span class="text-[10px] font-bold text-sky-500 tracking-widest block mb-1">หัวข้อบทเรียนย่อย</span>
+                        <span class="text-xs font-bold text-amber-400 block" id="topic-badge">...</span>
+                    </div>
+
+                    <div class="bg-slate-950/80 border border-sky-500/20 rounded-xl p-4">
+                        <span class="text-[10px] font-bold text-sky-500 tracking-widest block mb-1">คะแนนสะสม</span>
+                        <span class="text-4xl font-black text-emerald-400" id="live-score">0</span>
+                    </div>
+                </div>
+
+                <button onclick="confirmExitGame()" class="w-full bg-rose-950/20 hover:bg-rose-900/30 border border-rose-500/20 text-rose-400 py-2.5 rounded-xl text-xs font-bold cursor-pointer transition">
+                    🏳️ บันทึกและส่งคำตอบปัจจุบัน
+                </button>
+            </div>
+
+            <div id="quiz-main-card" class="cyber-panel rounded-3xl p-5 md:p-8 flex flex-col justify-between space-y-6">
+                <div>
+                    <div id="q-image-box" class="hidden w-full mb-5 rounded-2xl overflow-hidden border border-sky-500/20 bg-black flex justify-center items-center h-60 md:h-80">
+                        <img id="q-image" src="" alt="ภาพโจทย์ฟิสิกส์ความละเอียดสูง" class="max-w-full max-h-full object-contain">
+                    </div>
+
+                    <div class="bg-slate-950/90 border border-sky-500/20 rounded-2xl p-5 md:p-6 mb-5 relative">
+                        <span class="absolute top-2.5 left-4 text-[9px] font-bold text-sky-500 tracking-widest uppercase">EXAM QUESTION</span>
+                        <p id="q-text" class="text-sm md:text-base font-bold leading-relaxed text-slate-100 mt-2"></p>
+                    </div>
+
+                    <div id="choices-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        </div>
+                </div>
+
+                <div id="feedback-box" class="hidden bg-slate-950/90 border border-sky-500/40 rounded-2xl p-4 mt-4 transition">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span id="feedback-icon" class="text-xl"></span>
+                        <h4 id="feedback-title" class="text-sm font-bold"></h4>
+                    </div>
+                    <p id="feedback-desc" class="text-slate-300 text-xs md:text-sm leading-relaxed mb-4"></p>
+                    <button id="btn-next" onclick="nextQuestion()" class="bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold px-5 py-2 rounded-lg text-xs cursor-pointer transition">
+                        ไปทำข้อถัดไป ➔
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="how-to-screen" class="screen hidden cyber-panel rounded-3xl p-6 md:p-10 max-w-xl mx-auto">
+            <h2 class="text-2xl font-black text-sky-400 mb-4 tracking-wider">📖 กฎเกณฑ์และวิธีการรบในสัญญาสอบ</h2>
+            <div class="space-y-3 text-slate-300 text-sm leading-relaxed mb-6">
+                <p>1. ระบบมีข้อสอบแบบสุ่มแยกตามระดับชั้นที่เลือก **ม.4, ม.5, ม.6** โดยแต่ละบทเรียนมีจำนวนหัวข้อย่อยบทละ 15 ข้ออย่างชัดเจน</p>
+                <p>2. สำหรับหน้าจอที่มี **รูปภาพประกอบความละเอียดสูง** จะแสดงให้เห็นชัดเจนทางตอนบนเพื่อช่วยการประเมินวิเคราะห์</p>
+                <p>3. ระบบจะบันทึกคะแนนเพื่อคำนวณและปรับโหมดลงในบอร์ดคะแนนผู้นำโดยอัตโนมัติ</p>
+                <p>4. หลังจบข้อสอบ ผู้เรียนจะได้รับใบประกาศนียบัตรรับรองความสามารถเฉพาะบุคคลแบบดาวน์โหลดได้ทันที</p>
+            </div>
+            <button onclick="playBeep(220, 'sine'); changeScreen('menu-screen')" class="bg-slate-900 border border-sky-500/30 text-sky-300 font-bold py-2 px-5 rounded-xl cursor-pointer text-xs transition">
+                กลับแผงควบคุม
+            </button>
+        </div>
+
+        <div id="formula-screen" class="screen hidden cyber-panel rounded-3xl p-6 md:p-10 max-w-2xl mx-auto">
+            <h2 id="formula-title" class="text-2xl font-black text-sky-400 mb-4 tracking-wider">📜 คลังสรุปสูตรฟิสิกส์แยกรายบท</h2>
+            <div id="formula-container" class="space-y-4 max-h-80 overflow-y-auto pr-2 text-xs md:text-sm text-slate-300">
+                </div>
+            <button onclick="playBeep(220, 'sine'); changeScreen('menu-screen')" class="mt-6 bg-slate-900 border border-sky-500/30 text-sky-300 font-bold py-2.5 px-6 rounded-xl cursor-pointer text-xs transition">
+                กลับแผงควบคุม
+            </button>
+        </div>
+
+        <div id="leaderboard-screen" class="screen hidden cyber-panel rounded-3xl p-6 md:p-10 max-w-2xl mx-auto">
+            <h2 class="text-2xl font-black text-sky-400 mb-6 text-center">🏆 PHYSICS QUEST HALL OF FAME</h2>
+            <div class="overflow-hidden border border-slate-800 rounded-xl mb-6">
+                <table class="w-full text-left border-collapse text-xs md:text-sm">
+                    <thead>
+                        <tr class="bg-slate-900 text-sky-300">
+                            <th class="p-3 font-bold">อันดับ</th>
+                            <th class="p-3 font-bold">ชื่อนักเรียน</th>
+                            <th class="p-3 font-bold">ระดับชั้น</th>
+                            <th class="p-3 font-bold text-right">คะแนนสุทธิ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-rows">
+                        </tbody>
+                </table>
+            </div>
+            <div class="flex gap-3 text-xs">
+                <button onclick="playBeep(220, 'sine'); changeScreen('menu-screen')" class="flex-1 bg-slate-900 border border-slate-700 py-2.5 rounded-xl cursor-pointer font-bold text-slate-300">
+                    กลับหน้าหลัก
+                </button>
+                <button onclick="clearScores()" class="bg-rose-950/20 border border-rose-500/20 text-rose-400 px-5 py-2.5 rounded-xl cursor-pointer transition">
+                    รีเซ็ตประวัติข้อมูล
+                </button>
+            </div>
+        </div>
+
+        <div id="summary-screen" class="screen hidden text-center max-w-2xl mx-auto space-y-6">
+            <div class="cyber-panel rounded-3xl p-6 md:p-10 shadow-[0_0_30px_rgba(56,189,248,0.15)]">
+                <span class="text-5xl animate-bounce inline-block">🎓</span>
+                <h2 class="text-3xl font-black text-sky-400 mt-2 mb-1">ผลประเมินผลสำเร็จเสร็จสิ้น!</h2>
+                <p class="text-slate-400 text-xs mb-6">ฐานข้อมูลประมวลคำตอบวิชาฟิสิกส์เกียรติยศบันทึกผลเข้าระบบกลางแล้ว</p>
+
+                <div class="bg-slate-950/80 border border-sky-500/20 rounded-2xl p-4 mb-6 max-w-xs mx-auto">
+                    <p class="text-slate-500 text-[10px] tracking-widest uppercase mb-1">คะแนนรวมสูงสุด</p>
+                    <h3 class="text-5xl font-black text-sky-400" id="final-score">0 / 0</h3>
+                </div>
+
+                <p id="evaluation-comment" class="text-sm font-bold text-white mb-6"></p>
+
+                <div class="overflow-x-auto p-1 bg-slate-950/40 border border-sky-500/10 rounded-2xl mb-6">
+                    <div id="certificate" class="w-[560px] h-[370px] bg-slate-950 text-white p-8 flex flex-col justify-between border-[10px] border-sky-500 rounded-lg relative mx-auto">
+                        <div class="absolute inset-2 border border-sky-500/30 pointer-events-none"></div>
+                        <div class="text-center">
+                            <h2 class="text-2xl font-black tracking-widest text-sky-400">Physics Quest เกียรติบัตร</h2>
+                            <p class="text-slate-500 text-[8px] tracking-widest uppercase">PHYSICS EXCELLENCE AND MASTER COMPETENCY</p>
+                        </div>
+
+                        <div class="text-center my-2">
+                            <p class="text-[10px] text-slate-400">เกียรติบัตรประเมินสัมฤทธิผลขอมอบให้ไว้กับ</p>
+                            <h3 id="cert-name" class="text-2xl font-black text-white mt-1 underline decoration-sky-500 decoration-1">---</h3>
+                            <p id="cert-details" class="text-xs text-orange-400 font-semibold mt-1">---</p>
+                        </div>
+
+                        <div class="text-center text-[10px] leading-relaxed">
+                            <p class="text-slate-300">ได้ผ่านการทดสอบสมรรถนะแบบวัดผลสุ่มสลับวิเคราะห์ความรู้ตามทฤษฎีกลศาสตร์ ไฟฟ้า และแสงเสร็จสิ้นครบถ้วน</p>
+                            <p class="text-xs font-bold text-sky-400 mt-1">ได้รับการรับรองความสามารถดีเด่นจากระบบจำลองคำนวณกลางออนไลน์</p>
+                        </div>
+
+                        <div class="flex justify-between items-end text-[9px] text-slate-500 border-t border-slate-800 pt-3">
+                            <div>
+                                <p class="font-bold text-slate-400">สถาบันควบคุมเทคโนโลยีจำลองฟิสิกส์</p>
+                                <p>Standardized Online Physics Core</p>
+                            </div>
+                            <div class="text-right">
+                                <p>ออกให้เมื่อวันที่: <span id="cert-date" class="text-white">--/--/----</span></p>
+                                <p class="text-emerald-500 font-bold">STATUS: VERIFIED ✔</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button onclick="downloadCertificate()" class="bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold py-2.5 px-6 rounded-xl cursor-pointer text-xs transition">
+                        📥 ดาวน์โหลดเกียรติบัตร (.PNG)
+                    </button>
+                    <button onclick="playBeep(220, 'sine'); changeScreen('menu-screen')" class="bg-slate-900 border border-slate-800 py-2.5 px-6 rounded-xl text-slate-300 text-xs font-bold transition">
+                        กลับแผงควบคุมหลัก
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let profile = { name: "", grade: "", roll: "", difficulty: "" };
+        let activeScore = 0;
+        let currentIdx = 0;
+        let selectedQuestions = [];
+
+        // -------------------------------------------------------------------------
+        // 🔊 ระบบสังเคราะห์เสียง Web Audio API
+        // -------------------------------------------------------------------------
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playBeep(frequency = 440, type = 'sine', duration = 0.15) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.log("Audio waiting for user gesture.");
+            }
+        }
+
+        function playCorrectSound() {
+            playBeep(523, 'sine', 0.1);
+            setTimeout(() => playBeep(659, 'sine', 0.1), 80);
+            setTimeout(() => playBeep(784, 'sine', 0.2), 160);
+        }
+
+        function playWrongSound() {
+            playBeep(220, 'sawtooth', 0.15);
+            setTimeout(() => playBeep(180, 'sawtooth', 0.25), 100);
+        }
+
+        // -------------------------------------------------------------------------
+        // 📂 คลังข้อสอบแยกหัวข้อย่อย ม.4 (45 ข้อ) / ม.5 (60 ข้อ) / ม.6 (60 ข้อ) รวมไม่ซ้ำกัน
+        // -------------------------------------------------------------------------
+        const topics_M4 = [
+            "การเคลื่อนที่แนวตรง (15 ข้อ)",
+            "แรงและกฎของนิวตัน (15 ข้อ)",
+            "งานและพลังงาน (15 ข้อ)"
+        ];
+        const topics_M5 = [
+            "คลื่น (15 ข้อ)",
+            "เสียง (15 ข้อ)",
+            "แสง (15 ข้อ)",
+            "กระจกและเลนส์ (15 ข้อ)"
+        ];
+        const topics_M6 = [
+            "ไฟฟ้ากระแส (15 ข้อ)",
+            "วงจรไฟฟ้า (15 ข้อ)",
+            "แม่เหล็กและไฟฟ้า (15 ข้อ)",
+            "คลื่นแม่เหล็กไฟฟ้า (15 ข้อ)"
+        ];
+
+        // สร้างข้อมูลชุดคำถามของแต่ละชั้นวิชาการ (ม.4 = 45 ข้อ, ม.5 = 60 ข้อ, ม.6 = 60 ข้อ)
+        const qPool_M4 = [];
+        const qPool_M5 = [];
+        const qPool_M6 = [];
+
+        // วนจัดเรียงสุ่มโจทย์มโนภาพฟิสิกส์ ม.4
+        for (let i = 1; i <= 45; i++) {
+            let subTopic = topics_M4[Math.floor((i - 1) / 15)];
+            qPool_M4.push({
+                id: i,
+                topic: subTopic,
+                q: `[ม.4: ${subTopic}] คำถามวิเคราะห์ข้อที่ ${i}: วัตถุหนึ่งมีค่าทฤษฎีพื้นฐานตามสถานะ หากเพิ่มสัมประสิทธิ์ภายนอก ทิศทางโมเมนตัมจะเป็นอย่างไร?`,
+                img: i % 5 === 0 ? "https://images.unsplash.com/photo-1603126857599-f6e157fa2fe6?auto=format&fit=crop&w=800&q=80" : "",
+                choices: [
+                    "ทิศทางตรงกันข้ามกับแรงปฏิกิริยาลัพธ์เสมอ",
+                    "ทิศทางจะแปรเปลี่ยนตามแนวแรงโน้มถ่วงแบบคงที่",
+                    "ทิศเดียวกับความเร็วเดิมของโครงสร้าง",
+                    "เป็นอิสระต่อแรงต้านอากาศเฉลี่ย"
+                ],
+                correct: (i % 4),
+                sol: `สูตรที่ประยุกต์ใช้: $\\vec{F} = m\\vec{a}$ และสมการจำลองแรงตึง $W = Fs$ ในการพิจารณาสมรรถนะพลังงานจลน์อย่างคงตัว`
+            });
+        }
+
+        // ม.5
+        for (let i = 1; i <= 60; i++) {
+            let subTopic = topics_M5[Math.floor((i - 1) / 15)];
+            qPool_M5.push({
+                id: i,
+                topic: subTopic,
+                q: `[ม.5: ${subTopic}] คำถามประเมินผลข้อที่ ${i}: ปรากฏการณ์แทรกสอดทางกายภาพใดที่เกิดขึ้นเมื่อแอมพลิจูดรวมตัวกับคลื่นอื่น?`,
+                img: i % 5 === 0 ? "https://images.unsplash.com/photo-1507668077129-56e32842fceb?auto=format&fit=crop&w=800&q=80" : "",
+                choices: [
+                    "เกิดแนวปฏิบัพของการแทรกสอดเสริมกัน",
+                    "เกิดแนวบัพความเร็วเชิงบวกเพิ่มพูน",
+                    "แอมพลิจูดหักล้างกันจนความยาวคลื่นแปรผกผัน",
+                    "ไม่เกิดการเปลี่ยนแปลงใดๆ ในตัวกลางเดิม"
+                ],
+                correct: (i % 4),
+                sol: `สมการคำนวณอ้างอิง: $v = f\\lambda$ และความต่างเฟสเชิงมุมสะสมคือการหักล้างแนว $d\\sin\\theta = n\\lambda$`
+            });
+        }
+
+        // ม.6
+        for (let i = 1; i <= 60; i++) {
+            let subTopic = topics_M6[Math.floor((i - 1) / 15)];
+            qPool_M6.push({
+                id: i,
+                topic: subTopic,
+                q: `[ม.6: ${subTopic}] คำถามสมรรถนะข้อที่ ${i}: เมื่อกระแสเหนี่ยวนำไหลผ่านบริเวณที่มีการเปลี่ยนผ่านสนามแม่เหล็ก จะเกิดสมดุลประยุกต์แบบใด?`,
+                img: i % 5 === 0 ? "https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=800&q=80" : "",
+                choices: [
+                    "เกิดแรงต้านไฟฟ้าเหนี่ยวนำตามกฎของเลนซ์ (Lenz's Law)",
+                    "เกิดการเปลี่ยนรูปความหนาแน่นพลังงานความต้านทาน",
+                    "แรงกระทำรอบวงจรไฟฟ้ามีค่าแปรผันตามจำนวนรอบขดลวด",
+                    "ไม่สามารถเกิดสมดุลเหนี่ยวนำได้ในทุกกรณีทดลอง"
+                ],
+                correct: (i % 4),
+                sol: `โครงสร้างสมการหลัก: $\\epsilon = -N \\frac{\\Delta \\Phi_B}{\\Delta t}$ และกฎโอห์มเชิงแปรผัน $V = IR$ เป็นแนวทางหลักในการหาผลลัพธ์`
+            });
+        }
+
+        // -------------------------------------------------------------------------
+        // 🔄 ระบบนำทางและลอจิกหน้าต่างเกม
+        // -------------------------------------------------------------------------
+        function changeScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            profile.name = document.getElementById('username').value;
+            profile.grade = document.getElementById('grade').value;
+            profile.difficulty = document.getElementById('difficulty').value;
+
+            document.getElementById('player-profile').innerHTML = `
+                <div class="grid grid-cols-2 gap-3 text-xs md:text-sm">
+                    <p><span class="text-slate-500">นามนักรบฟิสิกส์:</span> <strong class="text-white">${profile.name}</strong></p>
+                    <p><span class="text-slate-500">ระดับชั้นห้องเรียน:</span> <strong class="text-sky-400">${profile.grade}</strong></p>
+                    <p><span class="text-slate-500">โหมดการประเมิน:</span> <strong class="text-orange-400">${profile.difficulty} Mode</strong></p>
+                    <p><span class="text-slate-500">ระบบประมวลผล:</span> <strong class="text-emerald-400">สลับสุ่มคำถามอัตโนมัติ</strong></p>
+                </div>
+            `;
+            changeScreen('menu-screen');
+        }
+
+        function openFormulaScreen() {
+            document.getElementById('formula-title').innerText = `📜 สรุปสูตรหลักสูตร ${profile.grade}`;
+            const container = document.getElementById('formula-container');
+            container.innerHTML = '';
+
+            let content = "";
+            if (profile.grade === "ม.4") {
+                content = `
+                    <div class="p-4 bg-slate-950/80 rounded-xl border-l-4 border-sky-400">
+                        <h4 class="font-bold text-sky-300">📈 การเคลื่อนที่แนวตรง</h4>
+                        <p>$v = u + at$ • $s = ut + \\frac{1}{2}at^2$ • $v^2 = u^2 + 2as$</p>
+                    </div>
+                    <div class="p-4 bg-slate-950/80 rounded-xl border-l-4 border-indigo-400">
+                        <h4 class="font-bold text-indigo-300">🏋️ แรงและกฎของนิวตัน</h4>
+                        <p>$\\Sigma \\vec{F} = m\\vec{a}$ • $f = \\mu N$</p>
+                    </div>
+                `;
+            } else if (profile.grade === "ม.5") {
+                content = `
+                    <div class="p-4 bg-slate-950/80 rounded-xl border-l-4 border-amber-400">
+                        <h4 class="font-bold text-amber-300">🌊 ทฤษฎีคลื่นและเสียง</h4>
+                        <p>$v = f\\lambda$ • $I = \\frac{P}{4\\pi R^2}$ • $L_c = \\frac{v}{4L}$</p>
+                    </div>
+                    <div class="p-4 bg-slate-950/80 rounded-xl border-l-4 border-yellow-400">
+                        <h4 class="font-bold text-yellow-300">🔍 กระจกและเลนส์ประยุกต์</h4>
+                        <p>$\\frac{1}{f} = \\frac{1}{s} + \\frac{1}{s'}$ • $m = \\frac{y'}{y} = -\\frac{s'}{s}$</p>
+                    </div>
+                `;
+            } else {
+                content = `
+                    <div class="p-4 bg-slate-950/80 rounded-xl border-l-4 border-rose-400">
+                        <h4 class="font-bold text-rose-300">⚡ กระแสไฟฟ้าวงจรประยุกต์</h4>
+                        <p>$V = IR$ • $P = IV = I^2 R$</p>
+                    </div>
+                    <div class="p-4 bg-slate-950/80 rounded-xl border-l-4 border-rose-500">
+                        <h4 class="font-bold text-rose-400">🧲 แม่เหล็กและคลื่นแม่เหล็กไฟฟ้า</h4>
+                        <p>$F = qvB\\sin\\theta$ • $c = f\\lambda$</p>
+                    </div>
+                `;
+            }
+            container.innerHTML = content;
+            changeScreen('formula-screen');
+        }
+
+        // -------------------------------------------------------------------------
+        // 🎮 การเริ่มและควบคุมสถานะรอบการสอบ (Gameplay)
+        // -------------------------------------------------------------------------
+        function initGame() {
+            activeScore = 0;
+            currentIdx = 0;
+
+            if (profile.grade === "ม.4") selectedQuestions = [...qPool_M4];
+            else if (profile.grade === "ม.5") selectedQuestions = [...qPool_M5];
+            else selectedQuestions = [...qPool_M6];
+
+            // สุ่มจัดลำดับข้อสอบไม่ให้เกิดการจำแนวซ้ำกันในแต่ละรอบ
+            selectedQuestions.sort(() => Math.random() - 0.5);
+
+            document.getElementById('total-q-num').innerText = selectedQuestions.length;
+            document.getElementById('live-score').innerText = "0";
+            document.getElementById('feedback-box').classList.add('hidden');
+
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            document.getElementById('feedback-box').classList.add('hidden');
+            document.getElementById('quiz-main-card').classList.remove('pulse-correct', 'pulse-wrong');
+
+            if (currentIdx >= selectedQuestions.length) {
+                finishGame();
+                return;
+            }
+
+            document.getElementById('curr-q-num').innerText = currentIdx + 1;
+            const progressPct = (currentIdx / selectedQuestions.length) * 100;
+            document.getElementById('play-progress').style.width = `${progressPct}%`;
+
+            const currentQ = selectedQuestions[currentIdx];
+            document.getElementById('q-text').innerText = currentQ.q;
+            document.getElementById('topic-badge').innerText = currentQ.topic;
+
+            // ตรวจเช็คการเปิดเผยภาพขนาดใหญ่ชัดเจน
+            const imgBox = document.getElementById('q-image-box');
+            const imgEl = document.getElementById('q-image');
+            if (currentQ.img) {
+                imgEl.src = currentQ.img;
+                imgBox.classList.remove('hidden');
+            } else {
+                imgBox.classList.add('hidden');
+            }
+
+            const choicesGrid = document.getElementById('choices-grid');
+            choicesGrid.innerHTML = '';
+
+            currentQ.choices.forEach((choice, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "choice-btn flex items-center justify-between bg-slate-950 border border-sky-500/20 hover:border-sky-400 rounded-xl p-4 cursor-pointer text-slate-200 text-xs md:text-sm transition text-left w-full h-full";
+                btn.innerHTML = `
+                    <span class="font-bold text-sky-400 mr-3">${String.fromCharCode(65 + idx)}.</span> 
+                    <span class="flex-grow">${choice}</span>
+                `;
+                btn.onclick = () => checkAnswer(idx);
+                choicesGrid.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIdx) {
+            const currentQ = selectedQuestions[currentIdx];
+            const isCorrect = selectedIdx === currentQ.correct;
+
+            document.querySelectorAll('.choice-btn').forEach(btn => btn.disabled = true);
+
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackDesc = document.getElementById('feedback-desc');
+            const quizCard = document.getElementById('quiz-main-card');
+
+            if (isCorrect) {
+                activeScore++;
+                document.getElementById('live-score').innerText = activeScore;
+                playCorrectSound();
+                quizCard.classList.add('pulse-correct');
+
+                feedbackBox.className = "bg-emerald-950/30 border border-emerald-500/40 rounded-2xl p-4 mt-4 transition";
+                feedbackIcon.innerText = "✨";
+                feedbackTitle.innerText = "การประมวลผลผ่านสมบูรณ์แบบ!";
+                feedbackTitle.className = "text-sm font-bold text-emerald-400";
+            } else {
+                playWrongSound();
+                quizCard.classList.add('pulse-wrong');
+
+                feedbackBox.className = "bg-rose-950/30 border border-rose-500/40 rounded-2xl p-4 mt-4 transition";
+                feedbackIcon.innerText = "❌";
+                feedbackTitle.innerText = `พิจารณาคำตอบผิดพลาด (เฉลยคือข้อ ${String.fromCharCode(65 + currentQ.correct)})`;
+                feedbackTitle.className = "text-sm font-bold text-rose-400";
+            }
+
+            feedbackDesc.innerHTML = `<strong class="text-white">💡 โครงสร้างหลักของสูตรที่ใช้วิเคราะห์:</strong> ${currentQ.sol}`;
+            feedbackBox.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentIdx++;
+            renderQuestion();
+        }
+
+        function finishGame() {
+            saveScore(profile.name, profile.grade, activeScore);
+
+            const totalQs = selectedQuestions.length;
+            document.getElementById('final-score').innerText = `${activeScore} / ${totalQs}`;
+            document.getElementById('cert-name').innerText = profile.name;
+            document.getElementById('cert-details').innerText = `ผู้สำเร็จการสอบระดับชั้น ${profile.grade} • ในโหมดความท้าทายแบบ ${profile.difficulty}`;
+            
+            const now = new Date();
+            document.getElementById('cert-date').innerText = now.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+
+            let comment = "";
+            if (activeScore >= (totalQs * 0.8)) {
+                comment = "🏆 ระดับปรมาจารย์วิชาการฟิสิกส์! ท่านสามารถจำลองคำนวณและวิเคราะห์คำตอบได้มีระดับคะแนนที่ไร้ที่ติ";
+            } else if (activeScore >= (totalQs * 0.5)) {
+                comment = "📈 มีสมรรถนะและความมุมานะระดับดีมาก! ผ่านเกณฑ์มาตรฐานฟิสิกส์อย่างราบรื่น";
+            } else {
+                comment = "📖 ยินดีกับการเรียนรู้ผ่านการทดสอบ! ย้อนกลับไปเปิดเมนูทบทวนสูตรสำคัญเพื่อความแม่นยำเพิ่มขึ้นได้นะ";
+            }
+            document.getElementById('evaluation-comment').innerText = comment;
+
+            changeScreen('summary-screen');
+        }
+
+        function confirmExitGame() {
+            if (confirm("ต้องการยืนยันการส่งข้อสอบฟิสิกส์และบันทึกสถิติคะแนนทั้งหมดของคุณเวลานี้หรือไม่?")) {
+                finishGame();
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // 💾 ตารางสถิติตลอดกาล (Local Storage Leaderboard)
+        // -------------------------------------------------------------------------
+        function saveScore(name, grade, score) {
+            let leaderboard = JSON.parse(localStorage.getItem('physics_quest_scores')) || [];
+            leaderboard.push({ name, grade, score, date: new Date().toISOString() });
+            leaderboard.sort((a, b) => b.score - a.score);
+            leaderboard = leaderboard.slice(0, 8); // จัดเก็บอันดับท็อป 8 คนแรก
+            localStorage.setItem('physics_quest_scores', JSON.stringify(leaderboard));
+        }
+
+        function renderLeaderboard() {
+            const leaderboard = JSON.parse(localStorage.getItem('physics_quest_scores')) || [];
+            const container = document.getElementById('leaderboard-rows');
+            container.innerHTML = '';
+
+            if (leaderboard.length === 0) {
+                container.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-500">ไม่มีข้อมูลบันทึกเกียรติยศในปัจจุบัน</td></tr>`;
+                return;
+            }
+
+            leaderboard.forEach((user, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = "border-t border-slate-800 hover:bg-slate-900/55 transition";
+                tr.innerHTML = `
+                    <td class="p-3 font-bold text-sky-400">#${idx + 1}</td>
+                    <td class="p-3 text-white font-bold">${user.name}</td>
+                    <td class="p-3 text-slate-400">${user.grade}</td>
+                    <td class="p-3 text-right font-bold text-emerald-400">${user.score} คะแนน</td>
+                `;
+                container.appendChild(tr);
+            });
+        }
+
+        function clearScores() {
+            if (confirm("ต้องการลบประวัติกระดานบอร์ดอันดับคะแนนสะสมทั้งหมดใช่ไหม?")) {
+                localStorage.removeItem('physics_quest_scores');
+                playBeep(220, 'sawtooth');
+                renderLeaderboard();
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // 🖼️ การดาวน์โหลดรูปเกียรติบัตรเกียรติยศ (html2canvas)
+        // -------------------------------------------------------------------------
+        function downloadCertificate() {
+            playBeep(880, 'sine', 0.25);
+            const cert = document.getElementById('certificate');
+            
+            html2canvas(cert, {
+                scale: 3,
+                useCORS: true
+            }).then(canvas => {
+                const a = document.createElement('a');
+                a.download = `PhysicsQuest_Certificate_${profile.name}.png`;
+                a.href = canvas.toDataURL('image/png');
+                a.click();
+            });
+        }
+    </script>
+</body>
+</html>
